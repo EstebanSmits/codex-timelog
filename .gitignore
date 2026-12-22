@@ -1,0 +1,7 @@
+node_modules/
+*.jsonl
+*.csv
+*.log
+config.json
+reports/
+coverage/

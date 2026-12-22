@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "logDirectory": null,
+  "timeZone": "America/Chicago",
+  "breakThresholdSeconds": 1800,
+  "defaultPeriod": "week",
+  "projectMappings": [],
+  "projectPattern": null,
+  "ticketPatterns": ["\\b([A-Z][A-Z0-9]+-[0-9]+)\\b"],
+  "sessionOverrides": {},
+  "exportNames": {},
+  "exportBranches": {},
+  "exportReferenceRepositories": {},
+  "projectTypes": {},
+  "privacy": { "promptTicketDetection": true, "storeRepositoryRoot": false, "storeBranch": true, "referenceDetection": true, "historicalReferenceDetection": true }
+}

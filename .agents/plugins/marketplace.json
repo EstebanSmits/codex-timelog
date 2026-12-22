@@ -1,0 +1,12 @@
+{
+  "name": "codex-time-log-local",
+  "interface": { "displayName": "Codex Time Log Marketplace" },
+  "plugins": [
+    {
+      "name": "codex-time-log",
+      "source": { "source": "local", "path": "./plugins/codex-time-log" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
