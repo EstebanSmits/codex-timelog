@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:codex-time-log:report:1",
+  "title": "Codex Time Log JSON report",
+  "type": "object",
+  "required": ["range", "group", "totals", "rows", "warnings"],
+  "properties": {
+    "range": {
+      "type": "object",
+      "required": ["from", "to", "timeZone"],
+      "properties": {
+        "from": { "type": ["string", "null"], "format": "date" },
+        "to": { "type": ["string", "null"], "format": "date" },
+        "timeZone": { "type": "string" }
+      }
+    },
+    "group": { "enum": ["daily", "timesheet", "project", "ticket", "branch", "project-branch", "reference", "project-reference", "day", "model", "session"] },
+    "totals": {
+      "type": "object",
+      "required": ["sessionSumEstimatedSeconds", "unionEstimatedSeconds", "observedTurnUnionSeconds", "boundedSessionUnionSeconds", "sessions"],
+      "properties": {
+        "sessionSumEstimatedSeconds": { "$ref": "#/$defs/seconds" },
+        "unionEstimatedSeconds": { "$ref": "#/$defs/seconds" },
+        "observedTurnUnionSeconds": { "$ref": "#/$defs/seconds" },
+        "boundedSessionUnionSeconds": { "$ref": "#/$defs/seconds" },
+        "sessions": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } },
+    "warnings": { "type": "array", "items": { "type": "string" } },
+    "hooks": { "type": "object", "description": "Optional CLI hook status. Inspect its state and warnings." }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "seconds": { "type": "number", "minimum": 0 },
+    "row": {
+      "type": "object",
+      "required": ["estimatedSeconds", "sessions", "quality"],
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "session": { "type": "string" },
+        "project": { "type": "string" },
+        "type": { "enum": ["client", "internal", "unknown"] },
+        "ticket": { "type": "string" },
+        "branch": { "type": "string" },
+        "model": { "type": "string" },
+        "reference": { "type": "string" },
+        "candidates": { "type": "array", "items": { "type": "string" } },
+        "estimatedSeconds": { "$ref": "#/$defs/seconds" },
+        "sessions": { "type": "integer", "minimum": 1 },
+        "quality": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true
+    }
+  }
+}

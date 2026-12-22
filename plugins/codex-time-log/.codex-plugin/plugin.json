@@ -1,0 +1,16 @@
+{
+  "name": "codex-time-log",
+  "version": "1.4.0",
+  "description": "Local Codex activity estimates and timesheet reports.",
+  "skills": "./skills/",
+  "onboardingSkill": "./skills/time-setup/SKILL.md",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Codex Time Log",
+    "shortDescription": "Review local engineering time estimates",
+    "category": "Productivity",
+    "composerIcon": "./assets/time-log.png",
+    "logo": "./assets/time-log.png",
+    "brandColor": "#147D88"
+  }
+}

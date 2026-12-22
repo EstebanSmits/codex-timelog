@@ -1,0 +1,5 @@
+{
+  "name": "codex-time-log-workspace",
+  "private": true,
+  "scripts": { "test": "npm --prefix plugins/codex-time-log test" }
+}
