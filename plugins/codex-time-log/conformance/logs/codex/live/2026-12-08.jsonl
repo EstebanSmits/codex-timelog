@@ -1,0 +1,3 @@
+{"schema":"timelog.event/1","ts":"2026-12-08T05:55:00.000Z","tool":"codex","session":"codex-y","event":"input","actor":"human","input_type":"prompt","repository":"web","branch":"main","source":"live","quality":"observed"}
+{"schema":"timelog.event/1","ts":"2026-12-08T06:05:00.000Z","tool":"codex","session":"codex-y","event":"agent_end","actor":"agent","repository":"web","branch":"main","source":"live","quality":"observed"}
+{"schema":"timelog.event/1","ts":"2026-12-08T06:10:00.000Z","tool":"codex","session":"codex-y","event":"input","actor":"human","input_type":"prompt","repository":"web","branch":"main","source":"live","quality":"observed"}

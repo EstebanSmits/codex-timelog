@@ -1,0 +1,99 @@
+{
+  "settings": {
+    "time_zone": "America/Chicago",
+    "gap_limit_seconds": 900,
+    "from": "2026-12-07",
+    "to": "2026-12-08",
+    "groups": {
+      "Shop": [
+        "app",
+        "web"
+      ]
+    }
+  },
+  "totals": {
+    "attention_s": 780,
+    "window_s": 1620,
+    "agent_s": 2280,
+    "concurrent_s": 1140,
+    "autonomous_s": 1140,
+    "elapsed_s": 2760,
+    "inputs": 8
+  },
+  "tools": [
+    {
+      "tool": "codex",
+      "attention_s": 420,
+      "window_s": 1260,
+      "agent_s": 2040,
+      "inputs": 5,
+      "sessions": 2
+    },
+    {
+      "tool": "claude-code",
+      "attention_s": 360,
+      "window_s": 360,
+      "agent_s": 660,
+      "inputs": 3,
+      "sessions": 2
+    }
+  ],
+  "rows": [
+    {
+      "date": "2026-12-07",
+      "project": "Shop",
+      "repository": "web",
+      "ticket": "#7",
+      "attention_s": 120,
+      "window_s": 360,
+      "agent_s": 1440,
+      "inputs": 2,
+      "sessions": 1
+    },
+    {
+      "date": "2026-12-07",
+      "project": "Shop",
+      "repository": "app",
+      "ticket": "#42",
+      "attention_s": 360,
+      "window_s": 360,
+      "agent_s": 660,
+      "inputs": 3,
+      "sessions": 2
+    },
+    {
+      "date": "2026-12-07",
+      "project": "Shop",
+      "repository": "web",
+      "ticket": null,
+      "attention_s": 0,
+      "window_s": 300,
+      "agent_s": 300,
+      "inputs": 2,
+      "sessions": 1
+    },
+    {
+      "date": "2026-12-08",
+      "project": "Shop",
+      "repository": "web",
+      "ticket": null,
+      "attention_s": 300,
+      "window_s": 600,
+      "agent_s": 300,
+      "inputs": 1,
+      "sessions": 1
+    }
+  ],
+  "sensitivity": [
+    {
+      "gap_limit_seconds": 900,
+      "attention_s": 780,
+      "window_s": 1620
+    },
+    {
+      "gap_limit_seconds": 1800,
+      "attention_s": 780,
+      "window_s": 2460
+    }
+  ]
+}
