@@ -1,0 +1,2 @@
+{"schema":"timelog.event/1","ts":"2026-12-07T15:00:01.000Z","tool":"claude-code","session":"claude-a","event":"input","actor":"human","input_type":"prompt","repository":"app","branch":"fix/42-login","ticket":"#42","ticket_source":"prompt","source":"live","quality":"observed"}
+{"schema":"timelog.event/1","ts":"2026-12-07T15:13:00.000Z","tool":"claude-code","session":"claude-a","event":"agent_end","actor":"agent","repository":"app","branch":"fix/42-login","ticket":"#42","ticket_source":"prompt","source":"live","quality":"observed"}

@@ -1,24 +1,42 @@
-import { mkdirSync, appendFileSync, readdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync, renameSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
-import { detectContext, matchTicket } from './config.mjs';
-import { extractReferences } from './references.mjs';
+import { randomUUID } from 'node:crypto';
+import { SCHEMA, readEvents } from './shared/events.mjs';
+import { sharedContext, classifyInput, namedReferences, ticketFromReferences, branchLabel } from './shared-context.mjs';
 
-export const eventNames = new Set(['SessionStart', 'UserPromptSubmit', 'Stop', 'Interrupt', 'SessionEnd']);
-export const validTime = t => typeof t === 'string' && /T.*(?:Z|[+-]\d\d:\d\d)$/.test(t) && Number.isFinite(Date.parse(t));
 export const safeId = s => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s);
-export function makeLiveEvent(input, config, now = new Date()) {
-  if (!config.enabled || !input || input.agent_id || !eventNames.has(input.hook_event_name) || !safeId(input.session_id) ||
-      typeof input.cwd !== 'string' || !input.cwd || input.cwd.includes('\0')) return null;
-  const context = detectContext(input.cwd, config);
-  if (!config.privacy.storeRepositoryRoot) delete context.repositoryRoot;
-  if (!context.ticket && input.hook_event_name === 'UserPromptSubmit' && config.privacy.promptTicketDetection)
-    context.ticket = matchTicket(input.prompt, config);
-  const model = typeof input.model === 'string' && /^[a-zA-Z0-9._:-]{1,100}$/.test(input.model) ? input.model : null;
-  return { ts: now.toISOString(), event: input.hook_event_name, session: input.session_id,
-    ...context, model, turn: safeId(input.turn_id) ? input.turn_id : null, source: 'live', quality: 'observed',
-    ...(input.hook_event_name === 'UserPromptSubmit' && config.privacy.referenceDetection
-      ? { references: extractReferences(input.prompt, 'live-user') } : {}) };
+export const validTime = t => typeof t === 'string' && Number.isFinite(Date.parse(t));
+export const eventNames = new Set(['SessionStart','UserPromptSubmit','Stop','Interrupt','SessionEnd']);
+
+export function makeLiveEvents(input, config, now = new Date()) {
+  if (!config.enabled || !input || !eventNames.has(input.hook_event_name) || !safeId(input.session_id) ||
+      typeof input.cwd !== 'string' || !input.cwd || input.cwd.includes('\0')) return [];
+  const parent = safeId(input.agent_id) ? input.session_id : null;
+  const session = parent ? parent + '.' + input.agent_id : input.session_id;
+  const context = sharedContext(input.cwd, config);
+  const base = { schema: SCHEMA, ts: now.toISOString(), tool: 'codex', session,
+    ...(parent ? { parent_session: parent } : {}),
+    ...(safeId(input.turn_id) ? { turn: input.turn_id } : {}),
+    ...context, model: typeof input.model === 'string' && /^[\w.:-]{1,100}$/.test(input.model) ? input.model : null,
+    source: 'live', quality: 'observed' };
+  const event = (name, actor, extra = {}) => ({ ...base, event: name, actor, ...extra });
+  switch (input.hook_event_name) {
+    case 'SessionStart': return [event('session_start', 'agent')];
+    case 'SessionEnd': return [event('session_end', 'agent')];
+    case 'Stop': return [event('agent_end', 'agent')];
+    case 'Interrupt': return [event('agent_end', 'agent'), event('input', parent ? 'automated' : 'human', { input_type: 'interruption' })];
+    case 'UserPromptSubmit': {
+      const classification = parent ? { actor: 'automated', input_type: 'handoff' } :
+        classifyInput(input.prompt, config, { provenance: input.source && input.source !== 'user' ? input.source : null });
+      const refs = config.privacy.referenceDetection ? namedReferences(input.prompt, config) : [];
+      const promptTicket = config.privacy.promptTicketDetection ? ticketFromReferences(refs) : null;
+      const branchTicket = branchLabel(context.branch, config);
+      return [event('input', classification.actor, { input_type: classification.input_type,
+        ...(refs.length ? { references: refs } : {}),
+        ticket: promptTicket || branchTicket || null,
+        ticket_source: promptTicket ? 'prompt' : branchTicket ? 'branch' : null })];
+    }
+  }
 }
 
 export function appendLive(directory, event) {
@@ -28,55 +46,30 @@ export function appendLive(directory, event) {
 }
 
 export function saveHistory(directory, session, events) {
+  if (!safeId(session)) throw Error('Invalid history session');
   const dir = join(directory, 'history');
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  const key = createHash('sha256').update(session).digest('hex');
-  const dest = join(dir, key + '.jsonl');
-  const tmp = dest + '.' + randomUUID() + '.tmp';
+  const dest = join(dir, session + '.jsonl'), tmp = dest + '.' + randomUUID() + '.tmp';
   writeFileSync(tmp, events.map(e => JSON.stringify(e)).join('\n') + '\n', { mode: 0o600 });
   renameSync(tmp, dest);
 }
 
-export function readLogs(directory) {
+export function readLogs(directory, extraDirs = []) {
+  const dirs = [...new Set([directory, ...extraDirs])];
+  const { events, problems } = readEvents(dirs);
   const warnings = [];
-  function readDir(name) {
-    let files;
-    try { files = readdirSync(join(directory, name)).filter(f => f.endsWith('.jsonl')).sort(); }
-    catch (e) { if (e.code === 'ENOENT') return []; throw e; }
-    const result = [];
-    for (const file of files) {
-      const lines = readFileSync(join(directory, name, file), 'utf8').split('\n');
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        try {
-          const e = JSON.parse(line);
-          if (!validTime(e.ts) || !safeId(e.session) || !eventNames.has(e.event)) throw Error();
-          result.push(e);
-        } catch { warnings.push('Skipped malformed event in ' + name + ' log.'); }
-      }
-    }
-    return result;
+  if (problems.lines) warnings.push(problems.lines + ' malformed or incompatible event lines were skipped.');
+  if (problems.unreadable) warnings.push(problems.unreadable + ' log folders could not be read.');
+  const sources = [];
+  for (const dir of dirs) {
+    const path = join(dir, 'import.json');
+    if (!existsSync(path)) continue;
+    try {
+      const s = JSON.parse(readFileSync(path, 'utf8'));
+      if (typeof s.tool !== 'string' || !['files_found','files_read','files_skipped'].every(k => Number.isInteger(s[k]) && s[k] >= 0)) throw Error();
+      sources.push({ tool: s.tool, files_found: s.files_found, files_read: s.files_read, files_skipped: s.files_skipped });
+      if (s.files_skipped) warnings.push(s.files_skipped + ' ' + s.tool + ' files could not be read. Their time is missing.');
+    } catch { warnings.push('An import.json could not be read. Import coverage is unknown.'); }
   }
-  const live = readDir('live');
-  const liveSessions = new Set(live.map(e => e.session));
-  const storedHistory = readDir('history');
-  const hints = new Map();
-  const turnHints = new Map();
-  for (const e of storedHistory) if (e.branch && !hints.has(e.session)) hints.set(e.session, e);
-  for (const e of storedHistory) if (e.turn && e.event === 'UserPromptSubmit' && e.references?.length)
-    turnHints.set(JSON.stringify([e.session, e.turn]), e.references);
-  // Enrich legacy live records with session-start branch evidence without adding
-  // historical time slices or overwriting live records.
-  for (const e of live) {
-    const refs = e.turn && turnHints.get(JSON.stringify([e.session, e.turn]));
-    if (refs && !Object.hasOwn(e, 'references')) e.references = refs;
-    const hint = hints.get(e.session);
-    if (hint && !Object.hasOwn(e, 'branch')) {
-      e.branch = hint.branch;
-      e.branchSource = 'backfill-session-start';
-      if (!e.ticket && hint.ticket) e.ticket = hint.ticket;
-    }
-  }
-  const history = storedHistory.filter(e => !liveSessions.has(e.session));
-  return { events: [...live, ...history], warnings: [...new Set(warnings)] };
+  return { events, warnings, sources };
 }

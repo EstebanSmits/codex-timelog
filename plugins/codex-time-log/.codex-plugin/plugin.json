@@ -1,6 +1,6 @@
 {
   "name": "codex-time-log",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "description": "Local Codex activity estimates and timesheet reports.",
   "skills": "./skills/",
   "onboardingSkill": "./skills/time-setup/SKILL.md",

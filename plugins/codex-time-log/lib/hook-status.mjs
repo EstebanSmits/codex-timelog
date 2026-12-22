@@ -61,7 +61,7 @@ export function probeHooks({ executable, args, timeout = 5000 } = {}) {
         }
       });
       send({ id: 1, method: 'initialize', params: {
-        clientInfo: { name: 'codex-time-log', version: '1.4.0' },
+        clientInfo: { name: 'codex-time-log', version: '2.0.0' },
         capabilities: { experimentalApi: true, requestAttestation: false }
       } });
     } catch { finish(unavailable); }

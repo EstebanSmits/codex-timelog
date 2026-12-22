@@ -3,11 +3,11 @@ import { homedir } from 'node:os';
 import { join, isAbsolute, resolve, relative, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-export const logDirectory = () => process.env.CODEX_TIMELOG_DIR || join(homedir(), '.codex', 'timelog');
+export const logDirectory = () => process.env.CODEX_TIMELOG_DIR || join(homedir(), '.codex', 'timelog-shared');
 export const codexHome = () => process.env.CODEX_HOME || join(homedir(), '.codex');
 const defaults = () => ({
   enabled: true, logDirectory: null, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  breakThresholdSeconds: 1800, defaultPeriod: 'week', projectMappings: [], projectPattern: null,
+  breakThresholdSeconds: 900, defaultPeriod: 'week', projectMappings: [], projectPattern: null, logDirs: [],
   ticketPatterns: ['\\b([A-Z][A-Z0-9]+-[0-9]+)\\b'], sessionOverrides: {}, exportNames: {}, exportBranches: {}, exportReferenceRepositories: {}, projectTypes: {},
   privacy: { promptTicketDetection: true, storeRepositoryRoot: false, storeBranch: true, referenceDetection: true, historicalReferenceDetection: true }
 });
@@ -30,6 +30,7 @@ export function validateConfig(raw = {}) {
   c.ticketPatterns.forEach(pattern);
   if (c.projectPattern !== null) pattern(c.projectPattern);
   if (!Array.isArray(c.projectMappings) || c.projectMappings.some(m => !m || typeof m.path !== 'string' || !isAbsolute(m.path) || typeof m.project !== 'string' || !m.project)) throw Error('Invalid projectMappings');
+  if (!Array.isArray(c.logDirs) || c.logDirs.some(d => typeof d !== 'string' || !isAbsolute(d))) throw Error('Invalid logDirs');
   for (const key of ['sessionOverrides', 'exportNames', 'exportBranches', 'exportReferenceRepositories', 'projectTypes']) {
     if (!c[key] || typeof c[key] !== 'object' || Array.isArray(c[key])) throw Error('Invalid ' + key);
   }
@@ -46,7 +47,17 @@ export function validateConfig(raw = {}) {
 export function loadConfig() {
   let raw;
   try { raw = JSON.parse(readFileSync(join(logDirectory(), 'config.json'), 'utf8')); }
-  catch (e) { if (e.code !== 'ENOENT') throw Error('Cannot read configuration'); raw = {}; }
+  catch (e) {
+    if (e.code !== 'ENOENT') throw Error('Cannot read configuration');
+    raw = {};
+    if (!process.env.CODEX_TIMELOG_DIR) {
+      try {
+        raw = JSON.parse(readFileSync(join(homedir(), '.codex', 'timelog', 'config.json'), 'utf8'));
+        // Keep the old directory intact. Copy settings without redirecting writes into it.
+        delete raw.logDirectory;
+      } catch (legacy) { if (legacy.code !== 'ENOENT') throw Error('Cannot read legacy configuration'); }
+    }
+  }
   const c = validateConfig(raw);
   return { ...c, directory: process.env.CODEX_TIMELOG_DIR || c.logDirectory || logDirectory() };
 }
